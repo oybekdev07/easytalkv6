@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ORG-1796131711",
+    "org_name": "easytalk",
+    "inn": "",
+    "contact_phone": "+998 946479955",
+    "plan": "standart",
+    "plan_title": "Standart (Filial / DXM)",
+    "billing_cycle": "yearly",
+    "price_uzs": 30000000,
+    "started_at": "2026-12-01T18:28:31",
+    "expires_at": "2027-12-01T18:28:31"
+  },
+  {
+    "id": "ORG-1796132451",
+    "org_name": "easytalk",
+    "inn": "123456789",
+    "contact_phone": "+998 946479955",
+    "plan": "korporativ",
+    "plan_title": "Korporativ (Tarmoq / Bank)",
+    "billing_cycle": "yearly",
+    "price_uzs": 50000000,
+    "started_at": "2026-12-01T18:40:51",
+    "expires_at": "2027-12-01T18:40:51"
+  }
+]

@@ -1,0 +1,144 @@
+﻿<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EasyTalk - Tashkilotlar va Obuna Boshqaruvi</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 24px; }
+    .container { max-width: 1120px; margin: 0 auto; }
+    h1 { font-size: 26px; margin-bottom: 6px; }
+    .sub { color: #94a3b8; margin-bottom: 24px; }
+    .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 28px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 18px; }
+    .badge { display: inline-block; background: #10b98122; color: #34d399; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .price { font-size: 22px; font-weight: 700; margin: 10px 0 4px; color: #38bdf8; }
+    .yearly { font-size: 15px; color: #a7f3d0; margin-bottom: 10px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    input, select, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 14px; }
+    button.primary { background: #2563eb; border: none; font-weight: 600; cursor: pointer; }
+    button.primary:hover { background: #1d4ed8; }
+    button.sm { padding: 6px 10px; font-size: 12px; cursor: pointer; background: #334155; border: none; }
+    table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 12px; overflow: hidden; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #334155; font-size: 14px; }
+    th { background: #0f172a; color: #94a3b8; }
+    .st-active { color: #34d399; font-weight: 600; }
+    .st-expiring_soon { color: #fbbf24; font-weight: 600; }
+    .st-expired { color: #f87171; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>EasyTalk - Tashkilotlar uchun Oylik va Yillik Obunalar</h1>
+    <div class="sub">Yillik to'lovda 10 oy narxi to'lanadi - 2 oy bepul taqdim etiladi</div>
+
+    <div class="plans" id="plansBox"></div>
+
+    <div class="card" style="margin-bottom: 24px;">
+      <h3 style="margin-top:0;">Yangi bank yoki davlat tashkilotini ulash</h3>
+      <div class="form-grid">
+        <input id="orgName" placeholder="Tashkilot nomi (masalan: Xalq banki Yunusobod)" />
+        <input id="inn" placeholder="STIR / INN (ixtiyoriy)" />
+        <input id="phone" placeholder="Mas'ul telefoni (+998...)" />
+        <select id="planSelect">
+          <option value="start">Start - 1.5 mln/oy | 15 mln/yil</option>
+          <option value="standart">Standart - 3 mln/oy | 30 mln/yil</option>
+          <option value="korporativ">Korporativ - 5 mln/oy | 50 mln/yil</option>
+        </select>
+        <select id="cycleSelect">
+          <option value="monthly">Oylik obuna (30 kun)</option>
+          <option value="yearly">Yillik obuna (365 kun - 2 oy bepul)</option>
+        </select>
+        <button class="primary" onclick="addOrg()">Tashkilotni faollashtirish</button>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Tashkilot</th>
+          <th>Tarif</th>
+          <th>Davr / Summa</th>
+          <th>Tugash sanasi</th>
+          <th>Holat</th>
+          <th>Amallar</th>
+        </tr>
+      </thead>
+      <tbody id="orgsBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const fmt = (n) => new Intl.NumberFormat('uz-UZ').format(n) + " so'm";
+
+    async function loadAll() {
+      const pRes = await fetch('/api/subscriptions/plans').then(r => r.json());
+      const box = document.getElementById('plansBox');
+      box.innerHTML = '';
+      for (const [key, p] of Object.entries(pRes.plans)) {
+        box.innerHTML += `
+          <div class="card">
+            <span class="badge">2 oy tekin (yillikda)</span>
+            <h3 style="margin:10px 0 4px;">${p.name}</h3>
+            <div class="price">${fmt(p.monthly_uzs)} <span style="font-size:13px;color:#94a3b8;">/ oy</span></div>
+            <div class="yearly">Yillik: <b>${fmt(p.yearly_uzs)}</b> (Tejash: ${fmt(p.yearly_saving_uzs)})</div>
+            <ul style="padding-left:18px;color:#cbd5e1;font-size:13px;margin:0;">
+              ${p.features.map(f => `<li>${f}</li>`).join('')}
+            </ul>
+          </div>`;
+      }
+
+      const oRes = await fetch('/api/subscriptions/orgs').then(r => r.json());
+      const tbody = document.getElementById('orgsBody');
+      tbody.innerHTML = '';
+      for (const o of oRes.orgs) {
+        const stLabel = o.status === 'active' ? `Faol (${o.days_left} kun qoldi)` :
+                        o.status === 'expiring_soon' ? `Tugayapti (${o.days_left} kun)` : 'Muddati tugagan';
+        tbody.innerHTML += `
+          <tr>
+            <td><code>${o.id}</code></td>
+            <td><b>${o.org_name}</b><br><small style="color:#94a3b8">${o.inn || ''} ${o.contact_phone || ''}</small></td>
+            <td>${o.plan_title}</td>
+            <td>${o.billing_cycle === 'yearly' ? 'Yillik' : 'Oylik'} - <b>${fmt(o.price_uzs)}</b></td>
+            <td>${o.expires_at.split('T')[0]}</td>
+            <td class="st-${o.status}">${stLabel}</td>
+            <td>
+              <button class="sm" onclick="renew('${o.id}', 'monthly')">+1 oy</button>
+              <button class="sm" onclick="renew('${o.id}', 'yearly')">+1 yil</button>
+            </td>
+          </tr>`;
+      }
+    }
+
+    async function addOrg() {
+      const org_name = document.getElementById('orgName').value.trim();
+      if (!org_name) return alert('Tashkilot nomini kiriting');
+      await fetch('/api/subscriptions/orgs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          org_name,
+          inn: document.getElementById('inn').value,
+          contact_phone: document.getElementById('phone').value,
+          plan: document.getElementById('planSelect').value,
+          billing_cycle: document.getElementById('cycleSelect').value
+        })
+      });
+      document.getElementById('orgName').value = '';
+      loadAll();
+    }
+
+    async function renew(id, billing_cycle) {
+      await fetch(`/api/subscriptions/orgs/${id}/renew`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ billing_cycle })
+      });
+      loadAll();
+    }
+
+    loadAll();
+  </script>
+</body>
+</html>

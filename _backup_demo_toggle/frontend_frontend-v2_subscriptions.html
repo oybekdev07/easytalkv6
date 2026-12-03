@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>EasyTalk — Tariflar va Kirish</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+    .top-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    h1 { font-size: clamp(22px, 4vw, 30px); margin: 0 0 6px; }
+    h2 { font-size: 20px; margin: 0 0 10px; }
+    .sub, .muted { color: #94a3b8; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 18px; margin-bottom: 20px; }
+    .card-personal { border-color: #0ea5e9; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; margin-bottom: 20px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; align-items: end; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #cbd5e1; }
+    input, select, button, .link-button { min-height: 42px; padding: 10px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font: inherit; }
+    input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+    button, .link-button { cursor: pointer; }
+    button.primary { background: #2563eb; border-color: #2563eb; font-weight: 600; }
+    button.primary:hover { background: #1d4ed8; }
+    button.sky { background: #0284c7; border-color: #0284c7; font-weight: 600; }
+    button.sky:hover { background: #0369a1; }
+    button.ok { background: #059669; border-color: #059669; font-weight: 600; }
+    button.ghost, .link-button { background: #1e293b; color: #e2e8f0; text-decoration: none; }
+    .link-button { display: inline-flex; align-items: center; }
+    button.sm { min-height: 34px; padding: 6px 9px; font-size: 12px; background: #334155; border: 0; margin: 2px; }
+    button:disabled { opacity: .65; cursor: wait; }
+    .err { color: #fca5a5; min-height: 20px; margin-top: 8px; font-size: 13px; }
+    .info { color: #6ee7b7; min-height: 20px; margin-top: 8px; font-size: 13px; }
+    .table-wrap { overflow-x: auto; border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; background: #1e293b; margin-top: 10px; min-width: 820px; }
+    th, td { padding: 11px 13px; text-align: left; border-bottom: 1px solid #334155; font-size: 13.5px; vertical-align: top; }
+    th { background: #111c30; color: #cbd5e1; }
+    .st-active { color: #34d399; font-weight: 600; }
+    .st-expiring_soon { color: #fbbf24; font-weight: 600; }
+    .st-pending_payment { color: #38bdf8; font-weight: 600; }
+    .st-expired { color: #f87171; font-weight: 600; }
+    @media (max-width: 560px) { body { padding: 16px; } }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="top-bar">
+      <div>
+        <h1>EasyTalk — Tariflar va Kirish</h1>
+        <p class="sub">Avval tarif bilan tanishing. Tashkilotlarga STIR (9 raqam) + maxfiy kirish kodi va to'lov tasdig'i talab etiladi.</p>
+      </div>
+      <div class="top-actions">
+        <button class="ghost" id="freeButton" type="button">Bepul tanishuv rejimi</button>
+        <a class="link-button" href="/frontend-v2/admin.html">Admin panel</a>
+      </div>
+    </header>
+
+    <section class="card" aria-labelledby="compareTitle">
+      <h2 id="compareTitle">Tariflar taqqoslash jadvali (kirishdan oldin)</h2>
+      <p class="muted" style="margin-top:0;">Yillik to'lovda 12 oy o'rniga 10 oy narxi hisoblanadi — 2 oy bepul.</p>
+      <div class="table-wrap">
+        <table style="min-width:860px;">
+          <thead>
+            <tr>
+              <th>Ko'rsatkich</th>
+              <th>Shaxsiy — Oddiy odam (Yengil)</th>
+              <th>Start (1–2 ekran / Pilot)</th>
+              <th>Standart (Filial / DXM)</th>
+              <th>Korporativ (Tarmoq / Bank)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Kim uchun?</b></td>
+              <td>Shaxsiy kundalik foydalanish va o'rganish</td>
+              <td>1 ta kichik nuqta yoki sinov</td>
+              <td>Bank filiali, DXM yoki ofis</td>
+              <td>Ko'p filialli bank yoki yirik idora</td>
+            </tr>
+            <tr>
+              <td><b>STIR / Tashkilot</b></td>
+              <td>Talab qilinmaydi</td>
+              <td>9 xonali STIR shart</td>
+              <td>9 xonali STIR shart</td>
+              <td>9 xonali STIR shart</td>
+            </tr>
+            <tr>
+              <td><b>Oylik narx</b></td>
+              <td>100 000 – 150 000 so'm / oy</td>
+              <td>800 000 so'm / oy</td>
+              <td>1 500 000 so'm / oy</td>
+              <td>3 000 000 so'm / oy</td>
+            </tr>
+            <tr>
+              <td><b>Yillik narx (2 oy bepul)</b></td>
+              <td>1 000 000 – 1 500 000 so'm / yil</td>
+              <td>8 000 000 so'm / yil</td>
+              <td>15 000 000 so'm / yil</td>
+              <td>30 000 000 so'm / yil</td>
+            </tr>
+            <tr>
+              <td><b>Imkoniyatlar farqi</b></td>
+              <td>Asosiy lug'at va kundalik so'zlar, bitta shaxsiy qurilma, cheklangan tezkor/sohaviy qidiruv</td>
+              <td>1–2 ish o'rni/ekran, boshlang'ich xizmat ko'rsatish</td>
+              <td>10 tagacha ekran, to'liq baza va muntazam yangilanish</td>
+              <td>Cheksiz ekran, bank/davlat maxsus atamalari, ustuvor yordam</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="verifyTitle">
+      <h2 id="verifyTitle">Tasdiqlangan tashkilot kirishi (STIR + Maxfiy kod)</h2>
+      <p class="muted" style="margin-top:0;">Boshqalar faqat STIRni bilib kirib olmasligi uchun tashkilotga berilgan maxfiy kirish kodini ham kiriting.</p>
+      <form id="verifyForm" novalidate>
+        <div class="form-grid">
+          <label>Tashkilot STIR (9 raqam)
+            <input id="vInn" inputmode="numeric" maxlength="9" placeholder="123456789" required>
+          </label>
+          <label>Maxfiy kirish kodi
+            <input id="vCode" placeholder="Masalan: ET-482910" required>
+          </label>
+          <button class="ok" id="vSubmit" type="submit">Tashkilot kabinetiga kirish</button>
+        </div>
+        <p class="err" id="vErr" role="alert"></p>
+      </form>
+    </section>
+
+    <div class="grid-2">
+      <section class="card card-personal" aria-labelledby="personalTitle">
+        <h2 id="personalTitle">Shaxsiy yengil reja (100 000 – 150 000 so'm / oy)</h2>
+        <p class="muted" style="margin-top:0;">Oddiy foydalanuvchilar uchun. STIR shart emas, tashkilot modullaridan soddalashtirilgan.</p>
+        <form id="personalForm" novalidate>
+          <div class="form-grid">
+            <label>Ismingiz
+              <input id="pName" placeholder="Ismingiz" required minlength="2">
+            </label>
+            <label>Telefon (ixtiyoriy)
+              <input id="pPhone" type="tel" placeholder="+998 ...">
+            </label>
+            <label>Shaxsiy oylik daraja
+              <select id="pTier">
+                <option value="100k">100 000 so'm/oy | Yillik: 1 000 000 so'm (200 ming tejash)</option>
+                <option value="150k">150 000 so'm/oy | Yillik: 1 500 000 so'm (300 ming tejash)</option>
+              </select>
+            </label>
+            <label>To'lov davri
+              <select id="pCycle">
+                <option value="monthly">Oylik (30 kun)</option>
+                <option value="yearly">Yillik (365 kun — 2 oy bepul)</option>
+              </select>
+            </label>
+            <button class="sky" id="pSubmit" type="submit">Shaxsiy ariza yuborish</button>
+          </div>
+          <p class="err" id="pErr" role="alert"></p>
+          <p class="info" id="pInfo" role="status"></p>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="formTitle">
+        <h2 id="formTitle">Tashkilot arizasi (STIR majburiy)</h2>
+        <p class="muted" style="margin-top:0;">Pul o'tkazmasi tasdiqlangach tizim maxfiy kirish kodi beradi va obuna faollashadi.</p>
+        <form id="orgForm" novalidate>
+          <div class="form-grid">
+            <label>Tashkilot nomi
+              <input id="orgName" placeholder="Masalan: Xalq banki" required minlength="2">
+            </label>
+            <label>STIR / INN (9 raqam)
+              <input id="inn" inputmode="numeric" maxlength="9" placeholder="9 ta raqam" required>
+            </label>
+            <label>Qabulxona / mas'ul telefon (ixtiyoriy)
+              <input id="phone" type="tel" placeholder="Ixtiyoriy (+998...)">
+            </label>
+            <label>Tarif
+              <select id="planSelect">
+                <option value="start">Start — 800 ming/oy | 8 mln/yil (1.6 mln tejash)</option>
+                <option value="standart" selected>Standart — 1.5 mln/oy | 15 mln/yil (3 mln tejash)</option>
+                <option value="korporativ">Korporativ — 3 mln/oy | 30 mln/yil (6 mln tejash)</option>
+              </select>
+            </label>
+            <label>To'lov davri
+              <select id="cycleSelect">
+                <option value="monthly">Oylik (30 kun)</option>
+                <option value="yearly">Yillik (365 kun — 2 oy bepul)</option>
+              </select>
+            </label>
+            <button class="primary" id="submitButton" type="submit">Tashkilot arizasini yuborish</button>
+          </div>
+          <p class="err" id="errBox" role="alert"></p>
+          <p class="info" id="orgInfo" role="status"></p>
+        </form>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="orgsTitle">
+      <h2 id="orgsTitle">Obuna arizalari va to'lov holati (Boshqaruv / Admin nazorati)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nomi / STIR / Kod</th>
+              <th>Tarif</th>
+              <th>Davr / Summa</th>
+              <th>Tugash</th>
+              <th>Holat</th>
+              <th>Boshqaruv amallari</th>
+            </tr>
+          </thead>
+          <tbody id="orgsBody"><tr><td colspan="7">Yuklanmoqda...</td></tr></tbody>
+        </table>
+      </div>
+      <p class="err" id="listError" role="status"></p>
+    </section>
+  </main>
+
+  <script>
+    const fmt = (value) => new Intl.NumberFormat("uz-UZ").format(value) + " so'm";
+    const byId = (id) => document.getElementById(id);
+
+    async function requestJson(url, options) {
+      const response = await fetch(url, options);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || "So'rovni bajarib bo'lmadi");
+      return data;
+    }
+
+    function enterFree() {
+      localStorage.setItem("easytalk_access_mode", "free");
+      localStorage.removeItem("easytalk_org_id");
+      window.location.href = "/frontend-v2/index.html?mode=free";
+    }
+
+    function makeCell(text) {
+      const cell = document.createElement("td");
+      cell.textContent = text == null ? "" : String(text);
+      return cell;
+    }
+
+    function renderOrganizations(orgs) {
+      const tbody = byId("orgsBody");
+      tbody.replaceChildren();
+      if (!orgs.length) {
+        const row = document.createElement("tr");
+        const cell = makeCell("Hozircha ariza yoki obuna yo'q.");
+        cell.colSpan = 7;
+        row.append(cell);
+        tbody.append(row);
+        return;
+      }
+
+      for (const org of orgs) {
+        const isPersonal = org.account_type === "personal" || org.plan === "personal";
+        const row = document.createElement("tr");
+        row.append(makeCell(org.id));
+
+        const infoText = isPersonal
+          ? `${org.org_name} (Shaxsiy) | Kod: ${org.access_code || "-"}`
+          : `${org.org_name} | STIR: ${org.inn} | Kod: ${org.access_code || "-"}${org.contact_phone ? " | Tel: " + org.contact_phone : ""}`;
+        row.append(makeCell(infoText));
+        row.append(makeCell(org.plan_title));
+        row.append(makeCell(`${org.billing_cycle === "yearly" ? "Yillik" : "Oylik"} — ${fmt(org.price_uzs)}`));
+        row.append(makeCell(String(org.expires_at || "").split("T")[0]));
+
+        let statusText = "Muddati tugagan";
+        if (org.status === "pending_payment") statusText = "To'lov tasdig'i kutilmoqda";
+        else if (org.status === "active") statusText = `Faol (${org.days_left} kun qoldi)`;
+        else if (org.status === "expiring_soon") statusText = `Tugayapti (${org.days_left} kun)`;
+
+        const stCell = makeCell(statusText);
+        stCell.className = "st-" + org.status;
+        row.append(stCell);
+
+        const actions = document.createElement("td");
+        if (org.status === "pending_payment") {
+          const confirmBtn = document.createElement("button");
+          confirmBtn.className = "sm";
+          confirmBtn.type = "button";
+          confirmBtn.textContent = "Pul tushdi — Faollashtirish";
+          confirmBtn.addEventListener("click", () => confirmPayment(org.id, confirmBtn));
+          actions.append(confirmBtn);
+        } else {
+          for (const [cycle, label] of [["monthly", "+1 oy"], ["yearly", "+1 yil"]]) {
+            const renewBtn = document.createElement("button");
+            renewBtn.className = "sm";
+            renewBtn.type = "button";
+            renewBtn.textContent = label;
+            renewBtn.addEventListener("click", () => renew(org.id, cycle, renewBtn));
+            actions.append(renewBtn);
+          }
+        }
+        row.append(actions);
+        tbody.append(row);
+      }
+    }
+
+    async function loadOrgs() {
+      byId("listError").textContent = "";
+      try {
+        const res = await requestJson("/api/subscriptions/orgs");
+        renderOrganizations(res.orgs || []);
+      } catch (err) {
+        byId("listError").textContent = err.message;
+      }
+    }
+
+    async function confirmPayment(id, btn) {
+      btn.disabled = true;
+      try {
+        await requestJson(`/api/subscriptions/orgs/${encodeURIComponent(id)}/confirm-payment`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ payment_ref: "" }),
+        });
+        await loadOrgs();
+      } catch (err) {
+        byId("listError").textContent = err.message;
+        btn.disabled = false;
+      }
+    }
+
+    async function renew(id, billing_cycle, btn) {
+      btn.disabled = true;
+      try {
+        await requestJson(`/api/subscriptions/orgs/${encodeURIComponent(id)}/renew`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ billing_cycle }),
+        });
+        await loadOrgs();
+      } catch (err) {
+        byId("listError").textContent = err.message;
+        btn.disabled = false;
+      }
+    }
+
+    byId("freeButton").addEventListener("click", enterFree);
+
+    byId("verifyForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      byId("vErr").textContent = "";
+      const inn = byId("vInn").value.replace(/\D/g, "");
+      const access_code = byId("vCode").value.trim().toUpperCase();
+      if (inn.length !== 9) {
+        byId("vErr").textContent = "STIR 9 ta raqamdan iborat bo'lishi shart.";
+        return;
+      }
+      if (!access_code) {
+        byId("vErr").textContent = "Maxfiy kirish kodini kiriting.";
+        return;
+      }
+      try {
+        const res = await requestJson("/api/subscriptions/verify-org", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ inn, access_code }),
+        });
+        localStorage.setItem("easytalk_org_id", res.org.id);
+        localStorage.setItem("easytalk_access_mode", "org");
+        window.location.href = res.redirect_url;
+      } catch (err) {
+        byId("vErr").textContent = err.message;
+      }
+    });
+
+    byId("personalForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      byId("pErr").textContent = "";
+      byId("pInfo").textContent = "";
+      const full_name = byId("pName").value.trim();
+      if (full_name.length < 2) {
+        byId("pErr").textContent = "Ismingizni kamida 2 ta belgi bilan kiriting.";
+        return;
+      }
+      try {
+        const res = await requestJson("/api/subscriptions/personal", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            full_name,
+            contact_phone: byId("pPhone").value.trim(),
+            personal_tier: byId("pTier").value,
+            billing_cycle: byId("pCycle").value,
+          }),
+        });
+        byId("pInfo").textContent = `Ariza yaratildi (${res.org.id}). To'lov tasdiqlangach faollashadi.`;
+        await loadOrgs();
+      } catch (err) {
+        byId("pErr").textContent = err.message;
+      }
+    });
+
+    byId("orgForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      byId("errBox").textContent = "";
+      byId("orgInfo").textContent = "";
+      const org_name = byId("orgName").value.trim();
+      const inn = byId("inn").value.replace(/\D/g, "");
+      if (org_name.length < 2) {
+        byId("errBox").textContent = "Tashkilot nomini kamida 2 ta belgi bilan kiriting.";
+        return;
+      }
+      if (inn.length !== 9) {
+        byId("errBox").textContent = "STIR (INN) 9 ta raqamdan iborat bo'lishi shart.";
+        return;
+      }
+      try {
+        const res = await requestJson("/api/subscriptions/orgs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            org_name,
+            inn,
+            contact_phone: byId("phone").value.trim(),
+            plan: byId("planSelect").value,
+            billing_cycle: byId("cycleSelect").value,
+          }),
+        });
+        byId("orgInfo").textContent =
+          `Tashkilot arizasi saqlandi! Maxfiy kirish kodi: ${res.org.access_code}. Pul o'tkazmasi tasdiqlangach shu kod bilan kirasiz.`;
+        await loadOrgs();
+      } catch (err) {
+        byId("errBox").textContent = err.message;
+      }
+    });
+
+    loadOrgs();
+  </script>
+</body>
+</html>

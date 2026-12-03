@@ -1,0 +1,19 @@
+# Python 3.11 yoki 3.12 kerak (3.13/3.14 da mediapipe va numpy 1.26 ishlamaydi)
+fastapi>=0.115.12
+uvicorn>=0.34.2
+websockets>=15.0.1  # WebSocket uchun shart (uvicorn o'zi olib kelmaydi)
+SQLAlchemy>=2.0.40
+pydantic>=2.11.3
+python-multipart>=0.0.20
+alembic>=1.20.1
+slowapi>=0.1.10
+redis>=8.2.0
+vosk>=0.3.45
+mediapipe>=0.10.30
+numpy>=1.26.4
+opencv-python-headless>=4.11.0.86
+gTTS>=2.5.4
+Pillow>=11.2.1          # imo rasm/GIF yaratish
+scikit-learn>=1.6.1    # alifbo (harf) klassifikatori
+# Faqat MySQL ishlatsangiz kerak:
+# PyMySQL>=1.1.1

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EasyTalk demo</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; background: #f6f7f9; color: #1c1e21; }
+  h1 { margin-bottom: 4px; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; margin: 16px 0; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  button { padding: 10px 16px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font-size: 15px; cursor: pointer; }
+  button:disabled { background: #9ca3af; }
+  button.stop { background: #dc2626; }
+  input[type=text] { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box; margin-bottom: 8px; }
+  video { width: 100%; max-height: 300px; background: #000; border-radius: 8px; }
+  .out { margin-top: 10px; padding: 10px; background: #eef2ff; border-radius: 8px; min-height: 22px; }
+  .signs { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+  .sign { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px; width: 220px; text-align: center; }
+  .sign img, .sign video { width: 100%; border-radius: 8px; background: #fff; }
+  .sign b { display: block; margin-bottom: 6px; }
+  .sign small { color: #6b7280; }
+  .strip { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 6px; }
+  .strip img { width: 34px; height: 34px; cursor: pointer; border: 1px solid #e5e7eb; }
+  .alpha { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; margin-top: 10px; }
+  .alpha img { width: 100%; border-radius: 8px; border: 1px solid #e5e7eb; cursor: pointer; }
+  button.secondary { background: #e5e7eb; color: #111827; }
+</style>
+</head>
+<body>
+<h1>EasyTalk</h1>
+<p>Mikrofon va kamera <b>brauzeringizdan</b> olinadi, server faqat qayta ishlaydi.</p>
+
+<div class="card">
+  <h3>1. Nutq &rarr; matn</h3>
+  <button id="recBtn">Yozishni boshlash</button>
+  <div class="out" id="speechOut"></div>
+</div>
+
+<div class="card">
+  <h3>2. Imo (qo'l) &rarr; so'z</h3>
+  <video id="cam" autoplay playsinline muted></video><br><br>
+  <button id="camBtn">Kamerani yoqish</button>
+  <button id="snapBtn" disabled>Aniqlash</button>
+  <p style="font-size:13px;color:#6b7280">Taniydi: ochiq kaft = salom, musht = yo'q, bosh barmoq = yaxshi, 1-4 barmoq = raqamlar.</p>
+  <div class="out" id="signOut"></div>
+</div>
+
+<div class="card">
+  <h3>2b. Matn &rarr; imo (GIF / video)</h3>
+  <input type="text" id="signText" value="salom, men o'zbekman">
+  <button id="signTextBtn">Imoda ko'rsatish</button>
+  <button id="spellBtn" class="secondary">Bitta GIF qilib</button>
+  <p style="font-size:13px;color:#6b7280">So'z uchun <code>media/words/</code> da video/GIF bo'lsa shu ko'rsatiladi, bo'lmasa harf-harf (barmoq alifbosi). Nutq tanilgach ham avtomatik ko'rsatiladi.</p>
+  <div class="out" id="signTextOut"></div>
+  <div class="signs" id="signTextGrid"></div>
+</div>
+
+<div class="card">
+  <h3>2c. Alifbo (28 ta harf)</h3>
+  <div class="alpha" id="alphaGrid"></div>
+  <div class="out" id="alphaOut">Harfni bosing</div>
+</div>
+
+<div class="card">
+  <h3>3. Matn &rarr; ovoz</h3>
+  <input type="text" id="ttsText" value="Salom, qalaysiz?">
+  <button id="ttsBtn">Gapirtirish</button>
+  <div class="out" id="ttsOut"></div>
+</div>
+
+<div class="card">
+  <h3>4. Jonli nutq (WebSocket)</h3>
+  <button id="liveSpeechBtn">Jonli tinglashni boshlash</button>
+  <div class="out" id="liveSpeechOut"></div>
+</div>
+
+<div class="card">
+  <h3>5. Jonli imo (WebSocket)</h3>
+  <p style="font-size:13px;color:#6b7280">Yuqoridagi "Kamerani yoqish" tugmasini bosib, kamerani yoqing.</p>
+  <button id="liveSignBtn">Jonli aniqlashni boshlash</button>
+  <div class="out" id="liveSignOut"></div>
+</div>
+
+<div class="card">
+  <h3>6. Harflardan so'z yig'ish</h3>
+  <p style="font-size:13px;color:#6b7280">5-kartada "Jonli aniqlash" ni yoqing. Harfni imoda ~1 soniya ushlab turing, u pastdagi matnga qo'shiladi. Bir xil harfni ikki marta yozish uchun orada qo'lni tushiring.</p>
+  <input type="text" id="composed" placeholder="Harflar shu yerga yig'iladi">
+  <div id="holdBar" style="height:6px;background:#e5e7eb;border-radius:3px;margin-bottom:8px"><div id="holdFill" style="height:6px;width:0;background:#2563eb;border-radius:3px"></div></div>
+  <button id="addSpaceBtn" class="secondary">Bo'sh joy</button>
+  <button id="backBtn" class="secondary">&#9003; O'chirish</button>
+  <button id="clearComposedBtn" class="secondary">Tozalash</button>
+  <button id="speakComposedBtn">Ovozda ayt</button>
+  <button id="signComposedBtn">Imoda ko'rsat</button>
+  <div class="out" id="composedOut"></div>
+</div>
+
+<p style="font-size:13px;color:#6b7280">Sozlash: <a href="studio.html">studiya</a> (so'z videolarini yozish va modelni o'z namunalaringiz bilan yaxshilash).</p>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// ---------- 1. NUTQ ----------
+let recorder, chunks = [];
+$("recBtn").onclick = async () => {
+  const btn = $("recBtn");
+  if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recorder = new MediaRecorder(stream);
+    chunks = [];
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      btn.textContent = "Yozishni boshlash"; btn.classList.remove("stop");
+      $("speechOut").textContent = "Taniyapman...";
+      try {
+        const wav = await toWav16k(new Blob(chunks));
+        const fd = new FormData(); fd.append("file", wav, "audio.wav");
+        const r = await fetch("/api/mix/recognize/speech", { method: "POST", body: fd });
+        const j = await r.json();
+        $("speechOut").textContent = r.ok ? (j.recognized_text || "(hech narsa eshitilmadi)") : "Xato: " + j.detail;
+        if (r.ok && j.recognized_text) { $("signText").value = j.recognized_text; showSigns(j.recognized_text); }
+      } catch (e) { $("speechOut").textContent = "Xato: " + e.message; }
+    };
+    recorder.start();
+    btn.textContent = "To'xtatish"; btn.classList.add("stop");
+  } catch (e) { $("speechOut").textContent = "Mikrofonga ruxsat berilmadi: " + e.message; }
+};
+
+// Brauzer yozgan audioni 16 kHz mono WAV ga o'giradi (serverda ffmpeg kerak bo'lmasligi uchun)
+async function toWav16k(blob) {
+  const buf = await new (window.AudioContext || window.webkitAudioContext)().decodeAudioData(await blob.arrayBuffer());
+  const off = new OfflineAudioContext(1, Math.ceil(buf.duration * 16000), 16000);
+  const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+  const data = (await off.startRendering()).getChannelData(0);
+  const out = new DataView(new ArrayBuffer(44 + data.length * 2));
+  const w = (o, s) => [...s].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); out.setUint32(4, 36 + data.length * 2, true); w(8, "WAVEfmt ");
+  out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, 16000, true); out.setUint32(28, 32000, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
+  w(36, "data"); out.setUint32(40, data.length * 2, true);
+  data.forEach((s, i) => out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 0x7fff, true));
+  return new Blob([out], { type: "audio/wav" });
+}
+
+// ---------- 2. IMO ----------
+$("camBtn").onclick = async () => {
+  try {
+    $("cam").srcObject = await navigator.mediaDevices.getUserMedia({ video: true });
+    $("snapBtn").disabled = false;
+  } catch (e) { $("signOut").textContent = "Kameraga ruxsat berilmadi: " + e.message; }
+};
+$("snapBtn").onclick = async () => {
+  const v = $("cam"), c = document.createElement("canvas");
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext("2d").drawImage(v, 0, 0);
+  const blob = await new Promise(res => c.toBlob(res, "image/jpeg", 0.9));
+  const fd = new FormData(); fd.append("file", blob, "frame.jpg");
+  $("signOut").textContent = "Aniqlayapman...";
+  try {
+    const r = await fetch("/api/mix/recognize/sign", { method: "POST", body: fd });
+    const j = await r.json();
+    if (!r.ok) $("signOut").textContent = "Xato: " + j.detail;
+    else if (!j.hand_found) $("signOut").textContent = "Qo'l topilmadi";
+    else $("signOut").textContent = (j.recognized_sign ? "Imo: " + j.recognized_sign : "Qo'l topildi, lekin bu imo ro'yxatda yo'q") + (j.letter ? " | Harf: " + j.letter : "");
+  } catch (e) { $("signOut").textContent = "Xato: " + e.message; }
+};
+
+// ---------- 3. OVOZ ----------
+$("ttsBtn").onclick = async () => {
+  $("ttsOut").textContent = "Tayyorlanmoqda...";
+  try {
+    const r = await fetch("/api/mix/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: $("ttsText").value }) });
+    if (!r.ok) { $("ttsOut").textContent = "Xato: " + (await r.json()).detail; return; }
+    new Audio(URL.createObjectURL(await r.blob())).play();
+    $("ttsOut").textContent = "Ijro etilmoqda";
+  } catch (e) { $("ttsOut").textContent = "Xato: " + e.message; }
+};
+
+// ---------- 4. JONLI NUTQ ----------
+const wsUrl = path => (location.protocol === "https:" ? "wss://" : "ws://") + location.host + path;
+let sp = null; // {ws, ctx, stream, node}
+
+$("liveSpeechBtn").onclick = async () => {
+  const btn = $("liveSpeechBtn"), out = $("liveSpeechOut");
+  if (sp) { stopLiveSpeech(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const code = "class P extends AudioWorkletProcessor{process(i){const c=i[0][0];if(c)this.port.postMessage(c.slice());return true}}registerProcessor('pcm',P)";
+    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: "application/javascript" })));
+    const ws = new WebSocket(wsUrl("/ws/speech"));
+    ws.binaryType = "arraybuffer";
+    const finals = [];
+    ws.onmessage = e => {
+      const m = JSON.parse(e.data);
+      if (m.type === "final" && m.text) { finals.push(m.text); $("signText").value = m.text; showSigns(m.text); }
+      if (m.type === "error") out.textContent = "Xato: " + m.detail;
+      else out.textContent = finals.join(". ") + (m.type === "partial" ? " " + m.text + "..." : "");
+    };
+    ws.onclose = () => { if (sp) stopLiveSpeech(); };
+    await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error("Ulanib bo'lmadi")); });
+
+    const node = new AudioWorkletNode(ctx, "pcm");
+    const ratio = ctx.sampleRate / 16000;
+    let left = new Float32Array(0), t = 0, pending = [], pendingLen = 0;
+    node.port.onmessage = ev => {
+      const chunk = ev.data, data = new Float32Array(left.length + chunk.length);
+      data.set(left); data.set(chunk, left.length);
+      let pos = t; const o = [];
+      while (pos + 1 < data.length) { const i = Math.floor(pos), f = pos - i; o.push(data[i] * (1 - f) + data[i + 1] * f); pos += ratio; }
+      const keep = Math.floor(pos); left = data.slice(keep); t = pos - keep;
+      pending.push(Int16Array.from(o, x => Math.max(-1, Math.min(1, x)) * 0x7fff)); pendingLen += o.length;
+      if (pendingLen >= 3200 && ws.readyState === 1) { // ~200 ms
+        const all = new Int16Array(pendingLen); let k = 0;
+        pending.forEach(a => { all.set(a, k); k += a.length; });
+        ws.send(all.buffer); pending = []; pendingLen = 0;
+      }
+    };
+    ctx.createMediaStreamSource(stream).connect(node);
+    sp = { ws, ctx, stream };
+    btn.textContent = "To'xtatish"; btn.classList.add("stop"); out.textContent = "Gapiring...";
+  } catch (e) { out.textContent = "Xato: " + e.message; }
+};
+function stopLiveSpeech() {
+  const s = sp; sp = null; if (!s) return;
+  try { if (s.ws.readyState === 1) s.ws.send(JSON.stringify({ type: "end" })); } catch (_) {}
+  setTimeout(() => s.ws.close(), 600);
+  s.stream.getTracks().forEach(t => t.stop()); s.ctx.close();
+  $("liveSpeechBtn").textContent = "Jonli tinglashni boshlash"; $("liveSpeechBtn").classList.remove("stop");
+}
+
+// ---------- 5. JONLI IMO ----------
+let sg = null;
+$("liveSignBtn").onclick = async () => {
+  const btn = $("liveSignBtn"), out = $("liveSignOut"), v = $("cam");
+  if (sg) { sg.stop = true; sg.ws.close(); sg = null; btn.textContent = "Jonli aniqlashni boshlash"; btn.classList.remove("stop"); return; }
+  if (!v.srcObject) { out.textContent = "Avval kamerani yoqing"; return; }
+  const ws = new WebSocket(wsUrl("/ws/sign")); ws.binaryType = "arraybuffer";
+  const state = { ws, stop: false }; sg = state;
+  const c = document.createElement("canvas"); c.width = 320; c.height = 240;
+  const send = async () => {
+    if (state.stop || ws.readyState !== 1) return;
+    c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.7));
+    ws.send(await blob.arrayBuffer()); // javobni kutamiz, keyin keyingi kadr
+  };
+  ws.onopen = () => { btn.textContent = "To'xtatish"; btn.classList.add("stop"); send(); };
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    feedComposer(m);
+    if (m.error) out.textContent = "Xato: " + m.error;
+    else if (!m.hand_found) out.textContent = "Qo'l ko'rinmayapti";
+    else out.textContent = (m.stable_sign || m.stable_letter) ? [m.stable_sign && "Imo: " + m.stable_sign, m.stable_letter && "Harf: " + m.stable_letter].filter(Boolean).join(" | ") : "Aniqlanmoqda...";
+    setTimeout(send, 60);
+  };
+  ws.onclose = () => { state.stop = true; if (sg === state) { sg = null; btn.textContent = "Jonli aniqlashni boshlash"; btn.classList.remove("stop"); } };
+  ws.onerror = () => { out.textContent = "Ulanib bo'lmadi"; };
+};
+
+// ---------- 2b/2c. MATN -> IMO (GIF/video) ----------
+function el(tag, props = {}, ...kids) {
+  const e = Object.assign(document.createElement(tag), props);
+  kids.forEach(k => e.append(k));
+  return e;
+}
+function mediaEl(item) {
+  if (item.type === "video") return el("video", { src: item.url, autoplay: true, loop: true, muted: true, controls: true, playsInline: true });
+  if (item.type === "gif") return el("img", { src: item.url, alt: item.word });
+  return el("img", { src: "/api/signs/spell.gif?text=" + encodeURIComponent(item.word), alt: item.word, loading: "lazy" });
+}
+async function showSigns(text) {
+  const out = $("signTextOut"), grid = $("signTextGrid");
+  grid.replaceChildren(); out.textContent = "Qidiryapman...";
+  try {
+    const r = await fetch("/api/signs/lookup?text=" + encodeURIComponent(text.slice(0, 200)));
+    const j = await r.json();
+    if (!r.ok) { out.textContent = "Xato: " + (j.detail && j.detail[0] ? j.detail[0].msg : j.detail); return; }
+    if (!j.items.length) { out.textContent = "Ko'rsatadigan so'z yo'q"; return; }
+    out.textContent = j.found + " ta so'z uchun tayyor video/GIF, qolgani harf-harf";
+    j.items.forEach(item => {
+      const strip = el("div", { className: "strip" });
+      item.letters.forEach(l => strip.append(el("img", { src: l.image, alt: l.letter, title: l.letter })));
+      const note = item.type === "spelling" ? "harf-harf" : item.type;
+      grid.append(el("div", { className: "sign" }, el("b", { textContent: item.word }), mediaEl(item), el("small", { textContent: note }), strip));
+    });
+  } catch (e) { out.textContent = "Xato: " + e.message; }
+}
+$("signTextBtn").onclick = () => showSigns($("signText").value);
+$("signText").addEventListener("keydown", e => { if (e.key === "Enter") showSigns($("signText").value); });
+$("spellBtn").onclick = () => {
+  const t = $("signText").value.trim().slice(0, 40), grid = $("signTextGrid");
+  if (!t) return;
+  grid.replaceChildren(el("div", { className: "sign" }, el("img", { src: "/api/signs/spell.gif?text=" + encodeURIComponent(t), alt: t })));
+  $("signTextOut").textContent = "Harf-harf GIF (maks. 40 belgi)";
+};
+(async () => {
+  try {
+    const j = await (await fetch("/api/signs/alphabet")).json();
+    j.letters.forEach(l => {
+      const img = el("img", { src: l.image, alt: l.letter, title: l.letter, loading: "lazy" });
+      img.onclick = () => { img.src = l.gif + "?t=" + Date.now(); $("alphaOut").textContent = "Harf: " + l.letter; };
+      img.onmouseleave = () => { img.src = l.image; };
+      $("alphaGrid").append(img);
+    });
+  } catch (_) { $("alphaOut").textContent = "Alifbo yuklanmadi"; }
+})();
+
+// ---------- 6. HARFLARDAN SO'Z YIG'ISH ----------
+const HOLD_FRAMES = 8; // ~1 soniya (har kadr ~100-150 ms)
+let cand = null, candCount = 0, lastAdded = null;
+function feedComposer(m) {
+  const letter = (!m.error && m.hand_found && m.letter) ? m.letter : null;
+  if (!m.error && !m.hand_found) lastAdded = null;   // qo'l tushdi: xuddi shu harfni yana yozish mumkin
+  if (letter !== cand) { cand = letter; candCount = letter ? 1 : 0; }
+  else if (letter) candCount++;
+  const waiting = cand && cand !== lastAdded;
+  $("holdFill").style.width = (waiting ? Math.min(100, candCount / HOLD_FRAMES * 100) : 0) + "%";
+  if (waiting && candCount >= HOLD_FRAMES) {
+    $("composed").value += cand.toLowerCase();
+    lastAdded = cand; candCount = 0;
+    $("composedOut").textContent = "Qo'shildi: " + cand;
+  }
+}
+$("addSpaceBtn").onclick = () => { $("composed").value += " "; lastAdded = null; };
+$("backBtn").onclick = () => { $("composed").value = $("composed").value.slice(0, -1); lastAdded = null; };
+$("clearComposedBtn").onclick = () => { $("composed").value = ""; lastAdded = null; $("composedOut").textContent = ""; };
+$("signComposedBtn").onclick = () => { const t = $("composed").value.trim(); if (t) { $("signText").value = t; showSigns(t); } };
+$("speakComposedBtn").onclick = async () => {
+  const t = $("composed").value.trim(); if (!t) return;
+  $("composedOut").textContent = "Tayyorlanmoqda...";
+  try {
+    const r = await fetch("/api/mix/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }) });
+    if (!r.ok) { $("composedOut").textContent = "Xato: " + (await r.json()).detail; return; }
+    new Audio(URL.createObjectURL(await r.blob())).play(); $("composedOut").textContent = "Ijro etilmoqda";
+  } catch (e) { $("composedOut").textContent = "Xato: " + e.message; }
+};
+</script>
+</body>
+</html>

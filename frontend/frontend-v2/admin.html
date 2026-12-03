@@ -1,0 +1,241 @@
+﻿<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>EasyTalk admin</title>
+<style>
+:root{--bg:#0f172a;--panel:#1e293b;--panel2:#273449;--text:#f1f5f9;--mut:#94a3b8;--pri:#3b82f6;--ok:#22c55e;--bad:#ef4444}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#020617;color:var(--text);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+#app{max-width:480px;min-height:100dvh;margin:0 auto;background:var(--bg);padding:0 0 calc(70px + env(safe-area-inset-bottom));position:relative}
+header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid #ffffff12}
+header b{font-size:17px;flex:1}
+a.lnk{color:var(--mut);font-size:13px;text-decoration:none}
+.wrap{padding:14px}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:12px;padding:12px 16px;font-weight:600;display:block;width:100%;text-align:center}
+.btn.sec{background:var(--panel2)}.btn.bad{background:var(--bad)}.btn:disabled{opacity:.5}
+input[type=text],input[type=password],input[type=search]{width:100%;background:var(--panel);border:1px solid #ffffff1f;color:var(--text);border-radius:12px;padding:12px;font:inherit;margin:6px 0}
+.mut{color:var(--mut);font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.card{background:var(--panel);border-radius:12px;padding:10px;text-align:center}.card b{display:block;font-size:20px}.card span{font-size:11px;color:var(--mut)}
+.bar{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--ok);width:0}
+.cat{margin:16px 0 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.row{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:12px;padding:12px;margin:6px 0;cursor:pointer}
+.row .nm{flex:1}.ok{color:var(--ok)}.no{color:#64748b}
+.chips{display:flex;gap:6px;margin:8px 0}.chips button{flex:1;background:var(--panel);color:var(--text);border:2px solid transparent;border-radius:10px;padding:8px}.chips button.on{border-color:var(--pri)}
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;background:var(--panel);border-top:1px solid #ffffff12;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+.tabs button{flex:1;background:none;border:0;color:var(--mut);padding:10px 0 8px;font-size:12px}.tabs button.on{color:#fff}.tabs i{display:block;font-style:normal;font-size:20px}
+.hidden{display:none!important}
+#sheetWrap{position:fixed;inset:0;background:#000a;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+#sheet{width:100%;max-width:480px;background:var(--panel);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;max-height:92dvh;overflow:auto}
+#sheet video,#sheet img{width:100%;max-height:300px;object-fit:contain;background:#000;border-radius:12px}
+.prog{height:10px;background:var(--panel2);border-radius:5px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--pri)}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#000d;color:#fff;border-radius:20px;padding:8px 14px;font-size:13px;z-index:60;max-width:88%;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}#toast.on{opacity:1}
+.u{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:12px;padding:10px 12px;margin:6px 0}.u .d{width:10px;height:10px;border-radius:50%;background:#475569}.u .d.on{background:var(--ok)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><b>Admin panel</b><a class="lnk" href="index.html">Ilovaga &rarr;</a></header>
+
+  <div class="wrap" id="login">
+    <p>Video yuklash va foydalanuvchilarni ko'rish uchun admin kalitini kiriting.</p>
+    <input type="password" id="key" placeholder="ADMIN_KEY" autocomplete="current-password">
+    <button class="btn" id="enter">Kirish</button>
+    <p class="mut" id="loginHelp">Kalit serverdagi <code>.env</code> faylida <code>ADMIN_KEY=...</code> qatoriga yoziladi. Yoki <code>ADMIN_PHONES</code> dagi raqam bilan ilovaga kiring, shunda kalit so'ralmaydi.</p>
+  </div>
+
+  <div id="panel" class="hidden">
+    <!-- VIDEOLAR -->
+    <div class="wrap" id="t-videos">
+      <div class="cards" id="cards"></div>
+      <div class="mut" id="coverTxt"></div><div class="bar"><i id="coverBar"></i></div>
+      <input type="search" id="search" placeholder="So'z qidirish">
+      <div class="chips" id="filter"><button data-f="all" class="on">Hammasi</button><button data-f="missing">Videosi yo'q</button><button data-f="have">Bor</button></div>
+      <div id="words"></div>
+      <div class="cat">Yangi so'z yoki ibora qo'shish</div>
+      <input type="text" id="newWord" placeholder="masalan: rahmat sizga" maxlength="40">
+      <button class="btn sec" id="addWord">Video yuklashga o'tish</button>
+      <p class="mut">Bir necha so'zli iboralar ham ishlaydi: gapda shu ibora uchrasa, alohida so'zlar emas, aynan shu video chiqadi.</p>
+    </div>
+    <!-- FOYDALANUVCHILAR -->
+    <div class="wrap hidden" id="t-users"><div id="users"></div></div>
+  </div>
+
+  <div class="tabs hidden" id="tabs">
+    <button data-t="videos" class="on"><i>&#127916;</i>Videolar</button>
+    <button data-t="users"><i>&#128101;</i>Foydalanuvchilar</button>
+  </div>
+
+  <div id="sheetWrap" class="hidden"><div id="sheet">
+    <b id="sName" style="font-size:18px"></b>
+    <div id="sPrev"></div>
+    <div class="mut" id="sInfo"></div>
+    <div class="prog hidden" id="prog"><i></i></div>
+    <label class="btn" id="pickLbl">&#128193; Galereyadan tanlash<input type="file" id="fPick" accept="video/*,image/gif" hidden></label>
+    <label class="btn sec" id="camLbl">&#128249; Kamera bilan yozish<input type="file" id="fCam" accept="video/*" capture="user" hidden></label>
+    <button class="btn bad hidden" id="sDel">O'chirish</button>
+    <button class="btn sec" id="sClose">Yopish</button>
+  </div></div>
+  <div id="toast"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); k.forEach(x => e.append(x)); return e; };
+function toast(t, ms = 2800) { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), ms); }
+const SS = { get: k => { try { return sessionStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (_) {} } };
+let adminKey = SS.get("et_admin_key") || "", appToken = null;
+try { appToken = localStorage.getItem("et_token"); } catch (_) {}
+
+function authHeaders(useToken) {
+  const h = {};
+  if (useToken && appToken) h.Authorization = "Bearer " + appToken;
+  else if (adminKey) h["X-Admin-Key"] = adminKey;
+  return h;
+}
+let useToken = false;
+async function adm(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { ...authHeaders(useToken), ...(opts.headers || {}) } });
+  let j = null; try { j = await r.json(); } catch (_) {}
+  if (r.status === 403) { showLogin(); throw new Error((j && j.detail) || "Ruxsat yo'q"); }
+  if (!r.ok) throw new Error((j && (Array.isArray(j.detail) ? j.detail[0].msg : j.detail)) || "Xato " + r.status);
+  return j;
+}
+function showLogin() { $("login").classList.remove("hidden"); $("panel").classList.add("hidden"); $("tabs").classList.add("hidden"); }
+async function tryEnter() {
+  for (const withToken of [true, false]) {
+    if (withToken && !appToken) continue;
+    if (!withToken && !adminKey && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") continue;
+    useToken = withToken;
+    try { const r = await fetch("/api/admin/check", { headers: authHeaders(useToken) }); if (r.ok) { startPanel(); return true; } } catch (_) {}
+  }
+  return false;
+}
+$("enter").onclick = async () => {
+  adminKey = $("key").value.trim(); SS.set("et_admin_key", adminKey);
+  if (!(await tryEnter())) { toast("Kalit noto'g'ri yoki serverda ADMIN_KEY o'rnatilmagan"); }
+};
+$("key").addEventListener("keydown", e => { if (e.key === "Enter") $("enter").click(); });
+
+function startPanel() {
+  $("login").classList.add("hidden"); $("panel").classList.remove("hidden"); $("tabs").classList.remove("hidden");
+  loadStats(); loadWords();
+}
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  $("t-videos").classList.toggle("hidden", b.dataset.t !== "videos"); $("t-users").classList.toggle("hidden", b.dataset.t !== "users");
+  if (b.dataset.t === "users") loadUsers(); else { loadStats(); loadWords(); }
+});
+
+async function loadStats() {
+  try {
+    const s = await adm("/api/admin/stats");
+    const items = [["users", "foydalanuvchi"], ["online", "onlayn"], ["videos", "video"], ["conversations", "suhbat"], ["messages", "xabar"]];
+    $("cards").replaceChildren(...items.map(([k, n]) => el("div", { className: "card" }, el("b", { textContent: s[k] }), el("span", { textContent: n }))));
+  } catch (_) {}
+}
+
+/* ---------- so'zlar ---------- */
+let all = [], filter = "all";
+async function loadWords() {
+  try {
+    const [wl, extra] = await Promise.all([fetch("/api/signs/wordlist").then(r => r.json()), fetch("/api/signs/words").then(r => r.json())]);
+    all = wl.words;
+    const slug = w => w.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const known = new Set(all.map(w => slug(w.word)));
+    extra.words.filter(w => !known.has(w.word)).forEach(w => all.push({ word: w.word, category: "Qo'shimcha", have: true, type: w.type, url: w.url, custom: true }));
+    const have = all.filter(w => w.have).length;
+    $("coverTxt").textContent = `Videolar: ${have} / ${all.length}`; $("coverBar").style.width = (all.length ? have / all.length * 100 : 0) + "%";
+    renderWords();
+  } catch (e) { toast(e.message); }
+}
+function renderWords() {
+  const q = $("search").value.trim().toLowerCase(), box = $("words"); box.replaceChildren();
+  const cats = {};
+  all.filter(w => (!q || w.word.includes(q)) && (filter === "all" || (filter === "have") === w.have)).forEach(w => (cats[w.category] = cats[w.category] || []).push(w));
+  if (!Object.keys(cats).length) box.append(el("p", { className: "mut", textContent: "Hech narsa topilmadi" }));
+  for (const [cat, ws] of Object.entries(cats)) {
+    box.append(el("div", { className: "cat", textContent: cat }));
+    ws.forEach(w => box.append(el("div", { className: "row", onclick: () => openSheet(w) }, el("span", { className: "nm", textContent: w.word }), el("span", { className: w.have ? "ok" : "no", textContent: w.have ? "\u2713 video" : "yo'q" }))));
+  }
+}
+$("search").oninput = renderWords;
+$("filter").onclick = e => { const f = e.target.dataset && e.target.dataset.f; if (!f) return; filter = f; [...$("filter").children].forEach(b => b.classList.toggle("on", b.dataset.f === f)); renderWords(); };
+$("addWord").onclick = () => { const w = $("newWord").value.trim(); if (w.length < 2) return toast("So'z yozing"); openSheet({ word: w, have: false, custom: true }); };
+
+/* ---------- yuklash oynasi ---------- */
+let cur = null;
+function openSheet(w) {
+  cur = w; $("sName").textContent = w.word; $("prog").classList.add("hidden"); $("pickLbl").classList.remove("hidden"); $("camLbl").classList.remove("hidden");
+  const prev = $("sPrev"); prev.replaceChildren();
+  if (w.have && w.url) prev.append(w.type === "video" ? el("video", { src: w.url + "?t=" + Date.now(), controls: true, playsInline: true, muted: true, loop: true }) : el("img", { src: w.url + "?t=" + Date.now() }));
+  $("sInfo").textContent = w.have ? "Yangi fayl yuklasangiz eskisi almashtiriladi." : "Videosi hali yo'q. Telefon galereyasidan tanlang yoki hozir yozing (mp4, webm, gif).";
+  $("sDel").classList.toggle("hidden", !w.have);
+  $("sheetWrap").classList.remove("hidden");
+}
+$("sClose").onclick = () => $("sheetWrap").classList.add("hidden");
+$("sheetWrap").onclick = e => { if (e.target === $("sheetWrap")) $("sheetWrap").classList.add("hidden"); };
+
+function upload(file) {
+  if (!file || !cur) return;
+  const bar = $("prog"), fill = bar.firstChild; bar.classList.remove("hidden"); fill.style.width = "0";
+  $("pickLbl").classList.add("hidden"); $("camLbl").classList.add("hidden");
+  const fd = new FormData(); fd.append("file", file, file.name || "video");
+  const x = new XMLHttpRequest();
+  x.open("POST", "/api/signs/words/" + encodeURIComponent(cur.word));
+  const h = authHeaders(useToken); Object.keys(h).forEach(k => x.setRequestHeader(k, h[k]));
+  x.upload.onprogress = e => { if (e.lengthComputable) { fill.style.width = (e.loaded / e.total * 100) + "%"; $("sInfo").textContent = `Yuklanmoqda: ${(e.loaded / 1048576).toFixed(1)} / ${(e.total / 1048576).toFixed(1)} MB`; } };
+  x.onload = () => {
+    let j = {}; try { j = JSON.parse(x.responseText); } catch (_) {}
+    if (x.status === 200) { toast("Saqlandi \u2713"); $("sheetWrap").classList.add("hidden"); loadWords(); loadStats(); }
+    else { toast(Array.isArray(j.detail) ? j.detail[0].msg : j.detail || "Xato " + x.status, 5000); $("pickLbl").classList.remove("hidden"); $("camLbl").classList.remove("hidden"); bar.classList.add("hidden"); $("sInfo").textContent = ""; }
+  };
+  x.onerror = () => { toast("Tarmoq xatosi", 4000); $("pickLbl").classList.remove("hidden"); $("camLbl").classList.remove("hidden"); bar.classList.add("hidden"); };
+  x.send(fd);
+}
+$("fPick").onchange = e => { upload(e.target.files[0]); e.target.value = ""; };
+$("fCam").onchange = e => { upload(e.target.files[0]); e.target.value = ""; };
+$("sDel").onclick = async () => {
+  if (!cur || !confirm(`"${cur.word}" videosi o'chirilsinmi?`)) return;
+  try { await adm("/api/signs/words/" + encodeURIComponent(cur.word), { method: "DELETE" }); toast("O'chirildi"); $("sheetWrap").classList.add("hidden"); loadWords(); loadStats(); } catch (e) { toast(e.message); }
+};
+
+/* ---------- foydalanuvchilar ---------- */
+async function loadUsers() {
+  try {
+    const j = await adm("/api/admin/users");
+    $("users").replaceChildren(...(j.items.length ? j.items.map(u => el("div", { className: "u" }, el("span", { className: "d" + (u.online ? " on" : "") }), el("div", { style: "flex:1;min-width:0" }, el("b", { textContent: u.name }), el("div", { className: "mut", textContent: u.phone || "(telefonsiz)" })), el("span", { className: "mut", textContent: (u.created_at || "").slice(0, 10) }))) : [el("p", { className: "mut", textContent: "Hali foydalanuvchi yo'q" })]));
+  } catch (e) { toast(e.message); }
+}
+
+tryEnter().then(ok => { if (!ok) showLogin(); });
+</script>
+<!-- Obuna bolgan tashkilotlar -->
+<div id="easytalk-subs-admin" style="max-width:1120px;margin:24px auto;padding:18px;background:#1e293b;color:#f8fafc;border-radius:12px;font-family:system-ui,sans-serif;">
+  <h3 style="margin-top:0;">Obuna bo'lgan tashkilotlar</h3>
+  <div id="etSubsList" style="font-size:14px;">Yuklanmoqda...</div>
+</div>
+<script>
+(async function(){
+  try {
+    const r = await fetch('/api/subscriptions/orgs').then(x => x.json());
+    const el = document.getElementById('etSubsList');
+    if (!r.orgs || !r.orgs.length) {
+      el.innerHTML = '<span style="color:#94a3b8;">Hozircha obuna bo\'lgan tashkilotlar yo\'q.</span>';
+      return;
+    }
+    el.innerHTML = r.orgs.map(o =>
+      <div style="padding:8px 0;border-bottom:1px solid #334155;">
+        <b></b> (STIR: ) —  |  so'm | Tugash:  | Holat: <b></b>
+      </div>
+    ).join('');
+  } catch(e) {}
+})();
+</script>
+</body>
+</html>
+

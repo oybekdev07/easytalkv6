@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EasyTalk studiya</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; background: #f6f7f9; color: #1c1e21; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; margin: 16px 0; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  button { padding: 8px 14px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font-size: 14px; cursor: pointer; }
+  button:disabled { background: #9ca3af; cursor: default; }
+  button.red { background: #dc2626; } button.gray { background: #e5e7eb; color: #111827; } button.green { background: #16a34a; }
+  input, select { padding: 8px; border: 1px solid #d1d5db; border-radius: 8px; }
+  video { width: 100%; max-height: 320px; background: #000; border-radius: 8px; }
+  .out { margin-top: 8px; padding: 8px 10px; background: #eef2ff; border-radius: 8px; min-height: 20px; font-size: 14px; }
+  .cat { margin: 14px 0 6px; font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { padding: 6px 10px; border-radius: 16px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-size: 14px; }
+  .chip.have { background: #dcfce7; border-color: #86efac; }
+  .chip.sel { outline: 3px solid #2563eb; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+  small { color: #6b7280; }
+  table { border-collapse: collapse; } td, th { padding: 2px 10px; font-size: 14px; text-align: left; }
+</style>
+</head>
+<body>
+<h1>EasyTalk studiya</h1>
+<p><a href="./">&larr; Demo sahifaga qaytish</a></p>
+<div class="card">
+  <b>Admin kaliti</b> <small>(serverda <code>ADMIN_KEY</code> o'rnatilgan bo'lsa; shu kompyuterning o'zida kerak emas)</small>
+  <div class="row"><input type="password" id="key" placeholder="ADMIN_KEY"></div>
+  <video id="cam" autoplay playsinline muted></video>
+  <div class="row"><button id="camBtn">Kamerani yoqish</button><span id="camOut"></span></div>
+</div>
+
+<div class="card">
+  <h2>1. So'z videolarini yozish</h2>
+  <p><small>So'zni tanlang, "Yozishni boshlash" ni bosing (3 soniya sanaydi), imoni ko'rsating, "To'xtatish", keyin ko'rib "Saqlash". Yashil = video bor.</small></p>
+  <div id="wordGrid"></div>
+  <div class="row">
+    <b id="selWord">So'z tanlanmagan</b>
+    <button id="recBtn" disabled>Yozishni boshlash</button>
+    <button id="saveBtn" class="green" disabled>Saqlash</button>
+    <button id="delBtn" class="red" disabled>Videoni o'chirish</button>
+  </div>
+  <div class="row"><input id="customWord" placeholder="Boshqa so'z"><button id="customBtn" class="gray">Tanlash</button></div>
+  <video id="preview" controls loop playsinline></video>
+  <div class="out" id="wordOut"></div>
+</div>
+
+<div class="card">
+  <h2>2. Modelni o'z qo'lingiz bilan yaxshilash</h2>
+  <p><small>Harfni tanlang, qo'lingizda shu imoni ko'rsatib, "Namuna olish" ni bosing: 2 soniyada 12 ta kadr yig'iladi. Har harf uchun turli burchak va masofada 2-3 marta takrorlang. Model keyingi tanishda o'zi yangilanadi. Namuna yig'ish uchun serverda mediapipe (Python 3.12) bo'lishi kerak.</small></p>
+  <div class="row">
+    <select id="letter"></select>
+    <button id="sampleBtn" disabled>Namuna olish</button>
+    <button id="clearBtn" class="red">Hammasini o'chirish</button>
+  </div>
+  <div class="out" id="sampleOut"></div>
+  <table id="counts"></table>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); kids.forEach(k => e.append(k)); return e; };
+const hdr = () => { const k = $("key").value.trim(); return k ? { "X-Admin-Key": k } : {}; };
+const errText = async r => { try { const j = await r.json(); return typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch (_) { return r.status; } };
+try { $("key").value = sessionStorage.getItem("adminKey") || ""; } catch (_) {}
+$("key").onchange = () => { try { sessionStorage.setItem("adminKey", $("key").value); } catch (_) {} };
+
+// ---- kamera
+let stream = null;
+$("camBtn").onclick = async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+    $("cam").srcObject = stream; $("camOut").textContent = "Kamera yoqildi";
+    $("sampleBtn").disabled = false; updateRec();
+  } catch (e) { $("camOut").textContent = "Kamera xatosi: " + e.name; }
+};
+
+// ---- so'zlar
+let selected = null, recorder = null, chunks = [], blob = null;
+function updateRec() { $("recBtn").disabled = !(stream && selected); }
+async function loadWords() {
+  const j = await (await fetch("/api/signs/wordlist")).json();
+  const grid = $("wordGrid"); grid.replaceChildren();
+  const cats = {};
+  j.words.forEach(w => (cats[w.category] = cats[w.category] || []).push(w));
+  Object.entries(cats).forEach(([cat, ws]) => {
+    const chips = el("div", { className: "chips" });
+    ws.forEach(w => {
+      const c = el("span", { className: "chip" + (w.have ? " have" : "") + (selected === w.word ? " sel" : ""), textContent: w.word });
+      c.onclick = () => selectWord(w);
+      chips.append(c);
+    });
+    grid.append(el("div", { className: "cat", textContent: cat }), chips);
+  });
+  $("wordOut").textContent = `${j.have} / ${j.total} ta so'zda video bor`;
+}
+function selectWord(w) {
+  selected = w.word; blob = null; $("saveBtn").disabled = true;
+  $("selWord").textContent = w.word; $("delBtn").disabled = !w.have;
+  const p = $("preview");
+  if (w.have) { p.src = w.url + "?t=" + Date.now(); } else { p.removeAttribute("src"); p.load(); }
+  updateRec(); loadWords();
+}
+$("customBtn").onclick = () => { const v = $("customWord").value.trim(); if (v) selectWord({ word: v, have: false }); };
+$("recBtn").onclick = async () => {
+  if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+  for (let i = 3; i > 0; i--) { $("wordOut").textContent = "Tayyorlaning: " + i; await new Promise(r => setTimeout(r, 1000)); }
+  const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(m => MediaRecorder.isTypeSupported(m));
+  recorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 1200000 } : {});
+  chunks = [];
+  recorder.ondataavailable = e => chunks.push(e.data);
+  recorder.onstop = () => {
+    blob = new Blob(chunks, { type: "video/webm" });
+    const p = $("preview"); p.src = URL.createObjectURL(blob); p.play();
+    $("recBtn").textContent = "Yozishni boshlash"; $("recBtn").classList.remove("red");
+    $("saveBtn").disabled = false; $("wordOut").textContent = "Ko'rib chiqing, yoqsa \"Saqlash\" ni bosing";
+  };
+  recorder.start();
+  $("recBtn").textContent = "To'xtatish"; $("recBtn").classList.add("red"); $("wordOut").textContent = "Yozilmoqda...";
+  setTimeout(() => { if (recorder.state === "recording") recorder.stop(); }, 10000); // maks. 10 soniya
+};
+$("saveBtn").onclick = async () => {
+  if (!blob || !selected) return;
+  const fd = new FormData(); fd.append("file", blob, "word.webm");
+  const r = await fetch("/api/signs/words/" + encodeURIComponent(selected), { method: "POST", headers: hdr(), body: fd });
+  $("wordOut").textContent = r.ok ? "Saqlandi: " + selected : "Xato: " + await errText(r);
+  if (r.ok) { blob = null; $("saveBtn").disabled = true; loadWords(); }
+};
+$("delBtn").onclick = async () => {
+  if (!selected || !confirm(selected + " videosi o'chirilsinmi?")) return;
+  const r = await fetch("/api/signs/words/" + encodeURIComponent(selected), { method: "DELETE", headers: hdr() });
+  $("wordOut").textContent = r.ok ? "O'chirildi" : "Xato: " + await errText(r);
+  loadWords();
+};
+
+// ---- namunalar
+const LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].concat(["G'", "O'"]);
+LETTERS.forEach(l => $("letter").append(el("option", { value: l, textContent: l })));
+async function loadCounts() {
+  const j = await (await fetch("/api/signs/samples")).json();
+  const t = $("counts"); t.replaceChildren();
+  const rows = Object.entries(j.counts);
+  $("sampleOut").textContent = rows.length ? `Jami ${j.total} ta o'z namuna` : "Hali o'z namunalaringiz yo'q (model faqat repodagi ma'lumot bilan ishlaydi)";
+  rows.forEach(([l, n]) => t.append(el("tr", {}, el("th", { textContent: l }), el("td", { textContent: n }))));
+}
+$("sampleBtn").onclick = async () => {
+  const label = $("letter").value, v = $("cam"), c = document.createElement("canvas");
+  c.width = 320; c.height = 240; $("sampleBtn").disabled = true;
+  let ok = 0, miss = 0, err = null;
+  for (let i = 0; i < 12 && !err; i++) {
+    c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
+    const fd = new FormData(); fd.append("label", label); fd.append("file", b, "f.jpg");
+    const r = await fetch("/api/signs/samples", { method: "POST", headers: hdr(), body: fd });
+    if (r.ok) ok++; else if (r.status === 422) miss++; else err = await errText(r);
+    $("sampleOut").textContent = `${label}: ${ok} ta qo'shildi, ${miss} ta kadrda qo'l ko'rinmadi`;
+    await new Promise(r => setTimeout(r, 160));
+  }
+  if (err) $("sampleOut").textContent = "Xato: " + err;
+  $("sampleBtn").disabled = !stream; if (!err) setTimeout(loadCounts, 1500);
+};
+$("clearBtn").onclick = async () => {
+  if (!confirm("Hamma o'z namunalaringiz o'chirilsinmi?")) return;
+  const r = await fetch("/api/signs/samples", { method: "DELETE", headers: hdr() });
+  $("sampleOut").textContent = r.ok ? "O'chirildi" : "Xato: " + await errText(r);
+  if (r.ok) loadCounts();
+};
+loadWords(); loadCounts();
+</script>
+</body>
+</html>

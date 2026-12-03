@@ -1,0 +1,36 @@
+# Ishga tushirish:  docker compose up --build
+# Kerak: ./model/vosk-model-small-uz-0.22 papkasi (ichida am, conf, graph, ivector).
+services:
+  redis:
+    image: redis:7-alpine
+    # 64 MB dan oshmaydi, to'lganda eskisini o'chiradi; diskka yozmaydi (faqat kesh)
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: sqlite:////app/data/easytalk.db
+      LOG_DIR: /app/logs
+      # ALLOWED_ORIGINS: https://sizning-sayt.uz
+    volumes:
+      - ./model:/app/model:ro   # Vosk modeli (konteynerga yozilmaydi)
+      - ./data:/app/data        # baza shu yerda saqlanadi
+      - ./logs:/app/logs        # loglar shu yerda
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
